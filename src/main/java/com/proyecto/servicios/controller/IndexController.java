@@ -1,6 +1,7 @@
 package com.proyecto.servicios.controller;
 
 import io.swagger.v3.oas.annotations.Hidden;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
@@ -30,6 +31,14 @@ public class IndexController {
 
     @GetMapping("/")
     public String index() {
+        if (new ClassPathResource("static/index.html").exists()) {
+            return "forward:/index.html";
+        }
+        return "redirect:/swagger-ui/index.html";
+    }
+
+    @GetMapping("/swagger")
+    public String swagger() {
         return "redirect:/swagger-ui/index.html";
     }
 

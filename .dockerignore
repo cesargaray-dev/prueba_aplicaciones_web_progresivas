@@ -1,0 +1,15 @@
+.git
+.gradle
+build
+out
+bin
+*.apk
+frontend-web/node_modules
+frontend-web/dist
+frontend-web/coverage
+frontend-web/public/*.apk
+mobile-flutter/build
+mobile-flutter/.dart_tool
+mobile-flutter/coverage
+.env
+.env.*

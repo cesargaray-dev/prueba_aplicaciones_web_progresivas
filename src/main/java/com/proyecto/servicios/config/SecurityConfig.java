@@ -51,6 +51,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/",
+                                "/index.html",
+                                "/assets/**",
+                                "/*.svg",
+                                "/*.png",
+                                "/*.ico",
+                                "/*.webp",
+                                "/*.json",
+                                "/*.webmanifest",
+                                "/swagger",
                                 "/BancoDigital.apk",
                                 "/api/v1/app/download",
                                 "/actuator/health",
