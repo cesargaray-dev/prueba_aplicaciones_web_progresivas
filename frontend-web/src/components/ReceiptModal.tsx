@@ -113,23 +113,10 @@ const ReceiptModalContent: React.FC<ReceiptModalContentProps> = ({
     return rawProductClean || serviceNameClean;
   })();
 
-  const motivoRechazoGestoPago = (() => {
-    const rawMotivo = (receipt.motivoProveedor || '').trim();
-    if (rawMotivo) return rawMotivo;
-    const msg = (receipt.mensajeOperacion || receipt.mensaje || '').trim();
-    if (/origen\s+(no\s+)?valido/i.test(msg)) return 'Origen no valido';
-    return msg || 'Origen no valido';
-  })();
-
-  const numeroRespuestaGestoPago =
-    receipt.numeroAutorizacion ||
-    (receipt.codigoProveedor === '-1' ? '-1' : undefined) ||
-    (isRejected ? '-1' : undefined);
-
   const leyendaTexto = obtenerLeyendaComprobante({
     leyenda: receipt.leyenda,
     esRechazada: isRejected,
-    numAuth: isRejected ? numeroRespuestaGestoPago : receipt.numeroAutorizacion,
+    numAuth: isRejected ? undefined : receipt.numeroAutorizacion,
     folio: receipt.folioTicket,
   });
 
@@ -169,14 +156,9 @@ const ReceiptModalContent: React.FC<ReceiptModalContentProps> = ({
     const summary =
       `TICKET DE OPERACIÓN GESTOPAGO - BANCO DIGITAL\n` +
       `Operación / Producto: ${displayTicketProduct}\n` +
-      `Resultado: ${isRejected ? 'Operación rechazada' : resultState}\n` +
+      `Estado: ${isRejected ? 'Operación no procesada (Sin cargo)' : resultState}\n` +
       (isRejected
-        ? `Motivo GestoPago: ${motivoRechazoGestoPago}\n` +
-          `Número Respuesta GestoPago: ${numeroRespuestaGestoPago || '-1'}${
-            receipt.codigoProveedor && receipt.codigoProveedor !== numeroRespuestaGestoPago
-              ? ` (Código: ${receipt.codigoProveedor})`
-              : ''
-          }\n`
+        ? ''
         : `ID Transacción GestoPago (ID_TX): ${receipt.idTransaccion ?? 'N/A'}\n` +
           `No. Autorización GestoPago: ${receipt.numeroAutorizacion || 'N/A'}\n`) +
       `Folio UPC GestoPago: ${receipt.upc || 'N/A'}\n` +
@@ -236,9 +218,12 @@ const ReceiptModalContent: React.FC<ReceiptModalContentProps> = ({
 
   const efectivoEnviado = resendStatus ? resendStatus.ok : Boolean(receipt.correoEnviado);
   const efectivoDestino = resendStatus?.destino || receipt.correoDestino || user?.email;
+  const rawCorreoMsg = resendStatus?.msg || receipt.mensajeCorreo || '';
+  const safeCorreoMsg = /\(|exception|feign|status\s+\d{3}/i.test(rawCorreoMsg)
+    ? 'No se pudo confirmar la entrega por correo en este momento. Puedes reenviarlo abajo.'
+    : rawCorreoMsg;
   const efectivoMensaje =
-    resendStatus?.msg ||
-    receipt.mensajeCorreo ||
+    safeCorreoMsg ||
     (efectivoEnviado
       ? `Comprobante oficial enviado a ${efectivoDestino || 'tu correo registrado'}.`
       : 'No se pudo confirmar la entrega por correo. Puedes reenviarlo a otro correo abajo.');
@@ -353,29 +338,30 @@ const ReceiptModalContent: React.FC<ReceiptModalContentProps> = ({
             </div>
           )}
 
-          {/* Official GestoPago Proof of Purchase OR Rejected Signed Request Ticket */}
+          {/* Official GestoPago Proof of Purchase OR Signed Operation Ticket */}
           {(receipt.idTransaccion ||
-            numeroRespuestaGestoPago ||
+            isRejected ||
             receipt.upc ||
+            receipt.firmaDigital ||
             receipt.codigoProveedor) && (
             <div
               className={`p-3.5 rounded-2xl bg-gradient-to-br ${
                 isSuccess
                   ? 'from-blue-950 via-slate-900 to-indigo-950 border-blue-400/30'
-                  : 'from-slate-950 via-rose-950/90 to-slate-900 border-rose-400/35'
+                  : 'from-slate-950 via-slate-900 to-indigo-950 border-slate-400/35'
               } text-white border shadow-md space-y-2`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-black uppercase tracking-[0.12em] text-amber-300">
                   {isSuccess
                     ? '✓ Compra Confirmada por GestoPago'
-                    : '⚡ Detalle de Respuesta GestoPago'}
+                    : '✓ Datos Oficiales de Operación'}
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
                     isSuccess
                       ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
-                      : 'bg-rose-500/25 border-rose-300/40 text-rose-200'
+                      : 'bg-sky-500/20 border-sky-300/40 text-sky-200'
                   }`}
                 >
                   {isSuccess
@@ -387,27 +373,15 @@ const ReceiptModalContent: React.FC<ReceiptModalContentProps> = ({
                 {!isSuccess && (
                   <>
                     <div className="flex items-center justify-between gap-2 bg-white/10 rounded-xl px-3 py-1.5">
-                      <span className="text-rose-200 font-semibold">Operación:</span>
+                      <span className="text-blue-200 font-semibold">Operación:</span>
                       <span className="font-bold text-white text-xs text-right">
                         {displayTicketProduct}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 bg-white/10 rounded-xl px-3 py-1.5">
-                      <span className="text-rose-200 font-semibold">Estado:</span>
-                      <span className="font-mono font-black text-rose-200 text-xs">
-                        Operación rechazada
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 bg-white/10 rounded-xl px-3 py-1.5">
-                      <span className="text-rose-200 font-semibold">Motivo GestoPago:</span>
-                      <span className="font-mono font-black text-amber-200 text-xs">
-                        {motivoRechazoGestoPago}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 bg-white/10 rounded-xl px-3 py-1.5">
-                      <span className="text-rose-200 font-semibold">Número GestoPago:</span>
-                      <span className="font-mono font-black text-white text-sm tracking-wider">
-                        {numeroRespuestaGestoPago || '-1'}
+                      <span className="text-blue-200 font-semibold">Estado:</span>
+                      <span className="font-mono font-black text-sky-200 text-xs">
+                        {isPending ? 'En conciliación' : 'Sin cargo aplicado'}
                       </span>
                     </div>
                   </>

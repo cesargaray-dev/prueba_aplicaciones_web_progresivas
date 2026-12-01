@@ -150,14 +150,11 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
     final rawDisplayMsg = (r.mensajeOperacion != null && r.mensajeOperacion!.isNotEmpty)
         ? r.mensajeOperacion!
         : r.mensaje;
-    final motivoRechazo = (r.motivoProveedor != null && r.motivoProveedor!.trim().isNotEmpty)
-        ? r.motivoProveedor!.trim()
-        : (RegExp(r'origen\s+(no\s+)?valido', caseSensitive: false).hasMatch(rawDisplayMsg)
-            ? 'Origen no valido'
-            : (rawDisplayMsg.isNotEmpty ? rawDisplayMsg : 'Origen no valido'));
-    final numeroGestoPago = r.numeroAutorizacion.isNotEmpty
-        ? r.numeroAutorizacion
-        : (r.codigoProveedor == '-1' ? '-1' : '-1');
+    final rawCorreoMsg = _mensajeCorreo ?? '';
+    final safeCorreoMsg =
+        RegExp(r'\(|exception|feign|status\s+\d{3}', caseSensitive: false).hasMatch(rawCorreoMsg)
+            ? 'No se pudo confirmar la entrega por correo en este momento. Puedes reenviarlo aquí.'
+            : rawCorreoMsg;
 
     final Color statusColor;
     final IconData statusIcon;
@@ -174,8 +171,8 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
       statusBadgeText = 'PENDIENTE / NO CONFIRMADA';
       titleText = 'Operación Pendiente de Confirmación';
     } else {
-      statusColor = AppTheme.errorRed;
-      statusIcon = Icons.cancel_rounded;
+      statusColor = AppTheme.secondaryBlue;
+      statusIcon = Icons.receipt_long_rounded;
       statusBadgeText = 'COMPROBANTE DIGITAL';
       titleText = 'Ticket de Operación';
     }
@@ -350,13 +347,13 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
                     gradient: LinearGradient(
                       colors: r.isSuccess
                           ? const [Color(0xFF040914), Color(0xFF0C1E4A), Color(0xFF1E3A8A)]
-                          : const [Color(0xFF18080E), Color(0xFF4C0519), Color(0xFF1E293B)],
+                          : const [Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF1E3A8A)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: (r.isSuccess ? const Color(0xFFFDE68A) : const Color(0xFFFDA4AF))
+                      color: (r.isSuccess ? const Color(0xFFFDE68A) : const Color(0xFF93C5FD))
                           .withValues(alpha: 0.4),
                     ),
                   ),
@@ -370,7 +367,7 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
                             child: Text(
                               r.isSuccess
                                   ? '✓ COMPRA VERIFICADA GESTOPAGO'
-                                  : '⚡ DETALLE DE RESPUESTA GESTOPAGO',
+                                  : '✓ DATOS OFICIALES DE OPERACIÓN',
                               style: const TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w900,
@@ -382,7 +379,7 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: (r.isSuccess ? const Color(0xFF10B981) : AppTheme.errorRed)
+                              color: (r.isSuccess ? const Color(0xFF10B981) : AppTheme.secondaryBlue)
                                   .withValues(alpha: 0.25),
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -396,7 +393,7 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
                                 fontFamily: 'monospace',
                                 color: r.isSuccess
                                     ? const Color(0xFF6EE7B7)
-                                    : const Color(0xFFFECDD3),
+                                    : const Color(0xFFBAE6FD),
                               ),
                             ),
                           ),
@@ -427,66 +424,21 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
                             ],
                           ),
                         ),
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 6),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
+                              const Text(
                                 'Estado:',
                                 style: TextStyle(fontSize: 12, color: Colors.white70),
                               ),
                               Text(
-                                'Operación rechazada',
-                                style: TextStyle(
+                                r.isPending ? 'En conciliación' : 'Sin cargo aplicado',
+                                style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w900,
-                                  color: Color(0xFFFECDD3),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Motivo GestoPago:',
-                                style: TextStyle(fontSize: 12, color: Colors.white70),
-                              ),
-                              Flexible(
-                                child: Text(
-                                  motivoRechazo,
-                                  textAlign: TextAlign.end,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                    fontFamily: 'monospace',
-                                    color: Color(0xFFFDE68A),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Número GestoPago:',
-                                style: TextStyle(fontSize: 12, color: Colors.white70),
-                              ),
-                              Text(
-                                numeroGestoPago,
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w900,
-                                  fontFamily: 'monospace',
-                                  color: Colors.white,
+                                  color: Color(0xFFBAE6FD),
                                 ),
                               ),
                             ],
@@ -645,8 +597,9 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              _mensajeCorreo ??
-                                  (isEmailOk
+                              safeCorreoMsg.isNotEmpty
+                                  ? safeCorreoMsg
+                                  : (isEmailOk
                                       ? 'Comprobante enviado por correo electrónico vía Brevo.'
                                       : 'No se pudo confirmar la entrega por correo. Puedes reenviarlo aquí.'),
                               style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
@@ -723,9 +676,8 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
                       onPressed: () {
                         final text = r.isRejected
                             ? 'Ticket de Operación - $displayProductTitle\n'
-                                'Resultado: Operación rechazada\n'
-                                'Motivo GestoPago: $motivoRechazo\n'
-                                'Número GestoPago: $numeroGestoPago\n'
+                                'Estado: Sin cargo aplicado\n'
+                                'Folio UPC: ${r.upc ?? 'N/A'}\n'
                                 'Folio Ticket: ${r.folioTicket}\n'
                                 'Leyenda Oficial: ${r.leyendaEfectiva}'
                             : (r.isPending

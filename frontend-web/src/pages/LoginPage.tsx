@@ -119,15 +119,6 @@ const STEP_META: { step: RegisterStep; shortLabel: string; title: string; subtit
   },
 ];
 
-const OCUPACION_EMPRESA_SUGERIDA: Record<string, string> = {
-  'Profesionista independiente': 'INDEPENDIENTE',
-  'Trabajador(a) por cuenta propia / Oficio': 'ACTIVIDAD PROPIA',
-  Estudiante: 'INSTITUCIÓN EDUCATIVA',
-  'Labores del hogar': 'HOGAR',
-  'Jubilado(a) / Pensionado(a)': 'PENSIONADO',
-  'Desempleado(a) / En búsqueda de empleo': 'SIN EMPLEO ACTUAL',
-};
-
 export const LoginPage: React.FC = () => {
   const { login, register, isLoading, sessionExpiredMessage, clearSessionExpired } = useAuth();
 
@@ -147,17 +138,17 @@ export const LoginPage: React.FC = () => {
   const [contrasena, setContrasena] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Register Step 1: Datos Personales
+  // Register Step 1: Datos Personales (todos los apartados inician vacíos)
   const [regStep, setRegStep] = useState<RegisterStep>(1);
   const [nombre, setNombre] = useState('');
   const [segundoNombre, setSegundoNombre] = useState('');
   const [apellidoPaterno, setApellidoPaterno] = useState('');
   const [apellidoMaterno, setApellidoMaterno] = useState('');
-  const [fechaNacimiento, setFechaNacimiento] = useState('1998-05-15');
-  const [sexo, setSexo] = useState<'HOMBRE' | 'MUJER'>('HOMBRE');
-  const [nacionalidad, setNacionalidad] = useState('MEXICANA');
-  const [estadoCivil, setEstadoCivil] = useState('SOLTERO');
-  const [entidadCodigo, setEntidadCodigo] = useState('DF');
+  const [fechaNacimiento, setFechaNacimiento] = useState('');
+  const [sexo, setSexo] = useState<'' | 'HOMBRE' | 'MUJER'>('');
+  const [nacionalidad, setNacionalidad] = useState('');
+  const [estadoCivil, setEstadoCivil] = useState('');
+  const [entidadCodigo, setEntidadCodigo] = useState('');
 
   // Register Step 2: Datos Fiscales (CURP & RFC + live availability)
   const [curp, setCurp] = useState('');
@@ -166,16 +157,14 @@ export const LoginPage: React.FC = () => {
   const [rfcTakenMsg, setRfcTakenMsg] = useState<string | null>(null);
   const [checkingFiscal, setCheckingFiscal] = useState(false);
 
-  // Register Step 3: Ocupación e Ingresos
-  const [ocupacion, setOcupacion] = useState<string>(CATALOGO_OCUPACIONES[0]);
-  const [profesion, setProfesion] = useState<string>(TABULADOR_PROFESIONES[0].label);
+  // Register Step 3: Ocupación e Ingresos (sin valores prellenados al entrar)
+  const [ocupacion, setOcupacion] = useState<string>('');
+  const [profesion, setProfesion] = useState<string>('');
   const [empresa, setEmpresa] = useState('');
-  const [ingresoMensual, setIngresoMensual] = useState(
-    String(TABULADOR_SUELDOS[2].montoRepresentativo)
-  );
+  const [ingresoMensual, setIngresoMensual] = useState('');
 
-  // Register Step 4: Domicilio SEPOMEX
-  const [tipoVialidad, setTipoVialidad] = useState('Calle');
+  // Register Step 4: Domicilio SEPOMEX (sin valores prellenados al entrar)
+  const [tipoVialidad, setTipoVialidad] = useState('');
   const [calle, setCalle] = useState('');
   const [numeroExterior, setNumeroExterior] = useState('');
   const [numeroInterior, setNumeroInterior] = useState('');
@@ -230,9 +219,15 @@ export const LoginPage: React.FC = () => {
   const segundoNombreErr = diagnosticarNombre(segundoNombre, 'El segundo nombre', false);
   const apPaternoErr = diagnosticarApellido(apellidoPaterno, 'El apellido paterno', true);
   const apMaternoErr = diagnosticarApellido(apellidoMaterno, 'El apellido materno', true);
-  const fechaNacErr = esMayorDeEdad(fechaNacimiento)
+  const fechaNacErr = !fechaNacimiento
+    ? 'La fecha de nacimiento es obligatoria.'
+    : esMayorDeEdad(fechaNacimiento)
     ? null
     : 'Debes ingresar una fecha válida y ser mayor de 18 años.';
+  const sexoErr = !sexo ? 'Selecciona tu sexo.' : null;
+  const entidadErr = !entidadCodigo ? 'Selecciona tu entidad de nacimiento.' : null;
+  const nacionalidadErr = !nacionalidad ? 'Selecciona tu nacionalidad.' : null;
+  const estadoCivilErr = !estadoCivil ? 'Selecciona tu estado civil.' : null;
 
   const curpDiag = diagnosticarCurp(curp);
   const curpOk = esCurpValida(curp) && !curpTakenMsg;
@@ -246,8 +241,13 @@ export const LoginPage: React.FC = () => {
     ? 'Selecciona tu profesión del tabulador.'
     : null;
   const empresaErr = diagnosticarEmpresa(empresa);
+  const ingresoErr =
+    !ingresoMensual || Number.isNaN(parseFloat(ingresoMensual)) || parseFloat(ingresoMensual) <= 0
+      ? 'Selecciona tu rango de ingreso mensual del tabulador.'
+      : null;
 
   const cpDiag = cpApiError || diagnosticarCodigoPostal(codigoPostal);
+  const tipoVialidadErr = !tipoVialidad.trim() ? 'Selecciona el tipo de vialidad.' : null;
   const calleErr = diagnosticarCalle(calle);
   const numExtErr = diagnosticarNumeroDomicilio(numeroExterior, true, 'El número exterior');
   const numIntErr = diagnosticarNumeroDomicilio(numeroInterior, false, 'El número interior');
@@ -467,18 +467,10 @@ export const LoginPage: React.FC = () => {
 
   const handleOcupacionCatalogChange = (nuevaOcupacion: string) => {
     setOcupacion(nuevaOcupacion);
-    const sugerida = OCUPACION_EMPRESA_SUGERIDA[nuevaOcupacion];
-    if (sugerida && !empresa.trim()) {
-      setEmpresa(sugerida);
-    }
   };
 
   const handleProfesionChange = (nuevaProfesionLabel: string) => {
     setProfesion(nuevaProfesionLabel);
-    const item = TABULADOR_PROFESIONES.find((p) => p.label === nuevaProfesionLabel);
-    if (item?.empresaSugerida && !empresa.trim()) {
-      setEmpresa(item.empresaSugerida);
-    }
   };
 
   const handleAutoGenerateFiscal = () => {
@@ -489,8 +481,8 @@ export const LoginPage: React.FC = () => {
       apellidoPaterno,
       apellidoMaterno,
       fechaNacimiento,
-      sexo,
-      estadoCodigo: entidadCodigo,
+      sexo: sexo || 'HOMBRE',
+      estadoCodigo: entidadCodigo || 'DF',
     });
     if (!generated) {
       setError('Completa primero tu nombre, apellido paterno y fecha de nacimiento en el Paso 1.');
@@ -509,6 +501,10 @@ export const LoginPage: React.FC = () => {
     if (apPaternoErr) return apPaternoErr;
     if (apMaternoErr) return apMaternoErr;
     if (fechaNacErr) return fechaNacErr;
+    if (sexoErr) return sexoErr;
+    if (entidadErr) return entidadErr;
+    if (nacionalidadErr) return nacionalidadErr;
+    if (estadoCivilErr) return estadoCivilErr;
     return null;
   };
 
@@ -524,10 +520,7 @@ export const LoginPage: React.FC = () => {
     if (ocupacionErr) return ocupacionErr;
     if (profesionErr) return profesionErr;
     if (empresaErr) return empresaErr;
-    const ingresoNum = parseFloat(ingresoMensual);
-    if (Number.isNaN(ingresoNum) || ingresoNum <= 0) {
-      return 'Selecciona tu rango de ingreso mensual del tabulador.';
-    }
+    if (ingresoErr) return ingresoErr;
     return null;
   };
 
@@ -535,6 +528,7 @@ export const LoginPage: React.FC = () => {
     if (cpDiag) return cpDiag;
     if (municipioErr) return municipioErr;
     if (coloniaErr) return coloniaErr;
+    if (tipoVialidadErr) return tipoVialidadErr;
     if (calleErr) return calleErr;
     if (numExtErr) return numExtErr;
     if (numIntErr) return numIntErr;
@@ -583,27 +577,15 @@ export const LoginPage: React.FC = () => {
         'apellidoPaterno',
         'apellidoMaterno',
         'fechaNacimiento',
+        'sexo',
+        'entidadCodigo',
+        'nacionalidad',
+        'estadoCivil',
       ]);
       const err1 = validateStep1();
       if (err1) {
         setError(err1);
         return;
-      }
-      if (!curp && !rfc) {
-        const suggested = generarCurpYRfcSugeridos({
-          nombre,
-          segundoNombre,
-          apellidoPaterno,
-          apellidoMaterno,
-          fechaNacimiento,
-          sexo,
-          estadoCodigo: entidadCodigo,
-        });
-        if (suggested) {
-          setCurp(suggested.curp);
-          setRfc(suggested.rfc);
-          void checkFiscalAvailability({ curp: suggested.curp, rfc: suggested.rfc });
-        }
       }
       setRegStep(2);
       return;
@@ -642,6 +624,7 @@ export const LoginPage: React.FC = () => {
         'codigoPostal',
         'municipio',
         'colonia',
+        'tipoVialidad',
         'calle',
         'numeroExterior',
         'numeroInterior',
@@ -668,6 +651,10 @@ export const LoginPage: React.FC = () => {
         'apellidoPaterno',
         'apellidoMaterno',
         'fechaNacimiento',
+        'sexo',
+        'entidadCodigo',
+        'nacionalidad',
+        'estadoCivil',
       ]);
       setRegStep(1);
       setError(err1);
@@ -693,6 +680,7 @@ export const LoginPage: React.FC = () => {
         'codigoPostal',
         'municipio',
         'colonia',
+        'tipoVialidad',
         'calle',
         'numeroExterior',
         'numeroInterior',
@@ -805,7 +793,7 @@ export const LoginPage: React.FC = () => {
         apellidoPaterno: apellidoPaterno.trim(),
         apellidoMaterno: apellidoMaterno.trim(),
         fechaNacimiento,
-        sexo,
+        sexo: sexo || undefined,
         nacionalidad,
         estadoCivil,
         curp: curp.trim().toUpperCase(),
@@ -1420,12 +1408,21 @@ export const LoginPage: React.FC = () => {
                           <select
                             id="reg-sexo"
                             value={sexo}
-                            onChange={(e) => setSexo(e.target.value as 'HOMBRE' | 'MUJER')}
-                            className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            onChange={(e) => setSexo(e.target.value as '' | 'HOMBRE' | 'MUJER')}
+                            onBlur={() => markTouched('sexo')}
+                            className={fieldInputClass(
+                              showFieldError('sexo', sexoErr),
+                              Boolean(sexo && !sexoErr),
+                              'font-semibold'
+                            )}
                           >
+                            <option value="">-- Selecciona sexo --</option>
                             <option value="HOMBRE">Hombre (H)</option>
                             <option value="MUJER">Mujer (M)</option>
                           </select>
+                          {showFieldError('sexo', sexoErr) && (
+                            <p className="text-[11px] text-red-600 font-semibold">{sexoErr}</p>
+                          )}
                         </div>
 
                         <div className="space-y-1">
@@ -1439,14 +1436,23 @@ export const LoginPage: React.FC = () => {
                             id="reg-entidad"
                             value={entidadCodigo}
                             onChange={(e) => setEntidadCodigo(e.target.value)}
-                            className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            onBlur={() => markTouched('entidadCodigo')}
+                            className={fieldInputClass(
+                              showFieldError('entidadCodigo', entidadErr),
+                              Boolean(entidadCodigo && !entidadErr),
+                              'font-semibold'
+                            )}
                           >
+                            <option value="">-- Selecciona entidad --</option>
                             {ESTADOS_MEXICO.map((st) => (
                               <option key={st.code} value={st.code}>
                                 {st.name} ({st.code})
                               </option>
                             ))}
                           </select>
+                          {showFieldError('entidadCodigo', entidadErr) && (
+                            <p className="text-[11px] text-red-600 font-semibold">{entidadErr}</p>
+                          )}
                         </div>
                       </div>
 
@@ -1462,11 +1468,22 @@ export const LoginPage: React.FC = () => {
                             id="reg-nacionalidad"
                             value={nacionalidad}
                             onChange={(e) => setNacionalidad(e.target.value)}
-                            className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            onBlur={() => markTouched('nacionalidad')}
+                            className={fieldInputClass(
+                              showFieldError('nacionalidad', nacionalidadErr),
+                              Boolean(nacionalidad && !nacionalidadErr),
+                              'font-semibold'
+                            )}
                           >
+                            <option value="">-- Selecciona nacionalidad --</option>
                             <option value="MEXICANA">Mexicana</option>
                             <option value="EXTRANJERA">Extranjera con residencia</option>
                           </select>
+                          {showFieldError('nacionalidad', nacionalidadErr) && (
+                            <p className="text-[11px] text-red-600 font-semibold">
+                              {nacionalidadErr}
+                            </p>
+                          )}
                         </div>
                         <div className="space-y-1">
                           <label
@@ -1479,14 +1496,25 @@ export const LoginPage: React.FC = () => {
                             id="reg-estado-civil"
                             value={estadoCivil}
                             onChange={(e) => setEstadoCivil(e.target.value)}
-                            className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            onBlur={() => markTouched('estadoCivil')}
+                            className={fieldInputClass(
+                              showFieldError('estadoCivil', estadoCivilErr),
+                              Boolean(estadoCivil && !estadoCivilErr),
+                              'font-semibold'
+                            )}
                           >
+                            <option value="">-- Selecciona estado civil --</option>
                             <option value="SOLTERO">Soltero(a)</option>
                             <option value="CASADO">Casado(a)</option>
                             <option value="UNION_LIBRE">Unión libre</option>
                             <option value="DIVORCIADO">Divorciado(a)</option>
                             <option value="VIUDO">Viudo(a)</option>
                           </select>
+                          {showFieldError('estadoCivil', estadoCivilErr) && (
+                            <p className="text-[11px] text-red-600 font-semibold">
+                              {estadoCivilErr}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -1723,8 +1751,13 @@ export const LoginPage: React.FC = () => {
                             value={profesion}
                             onChange={(e) => handleProfesionChange(e.target.value)}
                             onBlur={() => markTouched('profesion')}
-                            className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            className={fieldInputClass(
+                              showFieldError('profesion', profesionErr),
+                              Boolean(profesion.trim() && !profesionErr),
+                              'font-semibold'
+                            )}
                           >
+                            <option value="">-- Selecciona una profesión --</option>
                             {Array.from(new Set(TABULADOR_PROFESIONES.map((p) => p.sector))).map(
                               (sector) => (
                                 <optgroup key={sector} label={sector}>
@@ -1739,6 +1772,9 @@ export const LoginPage: React.FC = () => {
                               )
                             )}
                           </select>
+                          {showFieldError('profesion', profesionErr) && (
+                            <p className="text-[11px] text-red-600 font-semibold">{profesionErr}</p>
+                          )}
                         </div>
                       </div>
 
@@ -1780,14 +1816,22 @@ export const LoginPage: React.FC = () => {
                             value={ingresoMensual}
                             onChange={(e) => setIngresoMensual(e.target.value)}
                             onBlur={() => markTouched('ingresoMensual')}
-                            className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            className={fieldInputClass(
+                              showFieldError('ingresoMensual', ingresoErr),
+                              Boolean(ingresoMensual && !ingresoErr),
+                              'font-semibold'
+                            )}
                           >
+                            <option value="">-- Selecciona un rango de sueldo --</option>
                             {TABULADOR_SUELDOS.map((s) => (
                               <option key={s.clave} value={String(s.montoRepresentativo)}>
                                 {s.label}
                               </option>
                             ))}
                           </select>
+                          {showFieldError('ingresoMensual', ingresoErr) && (
+                            <p className="text-[11px] text-red-600 font-semibold">{ingresoErr}</p>
+                          )}
                         </div>
                       </div>
 
@@ -1944,14 +1988,25 @@ export const LoginPage: React.FC = () => {
                             id="reg-tipo-vialidad"
                             value={tipoVialidad}
                             onChange={(e) => setTipoVialidad(e.target.value)}
-                            className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            onBlur={() => markTouched('tipoVialidad')}
+                            className={fieldInputClass(
+                              showFieldError('tipoVialidad', tipoVialidadErr),
+                              Boolean(tipoVialidad && !tipoVialidadErr),
+                              'px-2.5 py-2 font-semibold'
+                            )}
                           >
+                            <option value="">-- Selecciona --</option>
                             {TIPOS_VIALIDAD.map((v) => (
                               <option key={v.clave} value={v.prefijo}>
                                 {v.label}
                               </option>
                             ))}
                           </select>
+                          {showFieldError('tipoVialidad', tipoVialidadErr) && (
+                            <p className="text-[10.5px] text-red-600 font-semibold">
+                              {tipoVialidadErr}
+                            </p>
+                          )}
                         </div>
 
                         <div className="sm:col-span-4 space-y-1">

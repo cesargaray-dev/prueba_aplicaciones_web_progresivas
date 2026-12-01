@@ -248,7 +248,7 @@ public class ComprobanteEmailServiceImpl implements ComprobanteEmailService {
                     .enviado(false)
                     .correoDestino(destinatario)
                     .correoPlaceholder(isPlaceholder)
-                    .mensaje("No se pudo entregar el correo en este momento (" + e.getMessage() + ").")
+                    .mensaje("No se pudo confirmar la entrega del correo en este momento. Puedes reenviarlo desde el comprobante.")
                     .build();
         }
     }
@@ -506,15 +506,13 @@ public class ComprobanteEmailServiceImpl implements ComprobanteEmailService {
         BigDecimal monto = (t != null && t.getMontoPagado() != null) ? t.getMontoPagado() : BigDecimal.ZERO;
         BigDecimal saldoIntacto = (t != null && t.getSaldoRestanteCuenta() != null)
                 ? t.getSaldoRestanteCuenta() : BigDecimal.ZERO;
+        String servicio = (t != null && t.getServicio() != null && !t.getServicio().isBlank())
+                ? t.getServicio() : "Servicio";
         String producto = (t != null && t.getProducto() != null && !t.getProducto().isBlank())
                 ? t.getProducto() : "Operación GestoPago";
         String resultadoTxt = (t != null && "PENDIENTE".equalsIgnoreCase(t.getEstadoOperacion()))
-                ? "Operación pendiente de confirmación"
-                : "Operación rechazada";
-        String motivo = (t != null && t.getMotivoProveedor() != null && !t.getMotivoProveedor().isBlank())
-                ? t.getMotivoProveedor() : "Origen no valido";
-        String numGestoPago = (t != null && t.getNumeroAutorizacion() != null && !t.getNumeroAutorizacion().isBlank())
-                ? t.getNumeroAutorizacion() : "-1";
+                ? "Operación en conciliación"
+                : "Operación no procesada (Sin cargo)";
         String upc = (t != null && t.getUpc() != null && !t.getUpc().isBlank()) ? t.getUpc() : "N/A";
         String firma = (t != null && t.getFirmaDigital() != null && !t.getFirmaDigital().isBlank())
                 ? t.getFirmaDigital() : "N/A";
@@ -525,7 +523,7 @@ public class ComprobanteEmailServiceImpl implements ComprobanteEmailService {
         String leyenda = (t != null && t.getLeyenda() != null && !t.getLeyenda().isBlank())
                 ? t.getLeyenda()
                 : com.proyecto.servicios.util.TotpAuthenticatorUtil.construirLeyendaTicket(
-                        "RECHAZADA", null, numGestoPago, folio);
+                        "RECHAZADA", null, null, folio);
 
         return """
             <!DOCTYPE html>
@@ -537,28 +535,27 @@ public class ComprobanteEmailServiceImpl implements ComprobanteEmailService {
             <body style="margin:0;padding:0;background-color:#f4f6f9;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
               <div style="width:100%%;padding:30px 10px;">
                 <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 15px rgba(0,0,0,0.08);">
-                  <div style="background:linear-gradient(135deg,#0f172a 0%%,#881337 100%%);padding:26px;text-align:center;color:#ffffff;">
+                  <div style="background:linear-gradient(135deg,#0f172a 0%%,#1e3a8a 100%%);padding:26px;text-align:center;color:#ffffff;">
                     <div style="font-size:22px;font-weight:800;letter-spacing:1px;">&#127974; BANCO DIGITAL</div>
-                    <div style="font-size:12px;color:#fecdd3;margin-top:4px;text-transform:uppercase;letter-spacing:1.2px;">Ticket Digital de Operación</div>
+                    <div style="font-size:12px;color:#bfdbfe;margin-top:4px;text-transform:uppercase;letter-spacing:1.2px;">Ticket Digital de Operación</div>
                   </div>
                   <div style="padding:28px;">
                     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:18px;text-align:center;margin-bottom:22px;">
                       <div style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700;letter-spacing:1px;">Importe Solicitado (Sin Cargo Aplicado)</div>
                       <div style="font-size:32px;font-weight:800;color:#0f172a;margin:6px 0;">$%s <span style="font-size:15px;color:#64748b;">MXN</span></div>
                     </div>
-                    <p style="font-size:14px;margin-bottom:18px;">Estimado(a) <strong>%s</strong>, te compartimos el ticket oficial del intento de operación procesado ante GestoPago:</p>
+                    <p style="font-size:14px;margin-bottom:18px;">Estimado(a) <strong>%s</strong>, te compartimos el comprobante oficial de tu solicitud de operación:</p>
                     <table style="width:100%%;border-collapse:collapse;margin-bottom:22px;">
+                      <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Proveedor / Servicio:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-weight:700;text-align:right;font-size:14px;">%s</td></tr>
                       <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Operación / Producto:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-weight:700;text-align:right;font-size:14px;">%s</td></tr>
-                      <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Resultado:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-weight:800;color:#be123c;text-align:right;font-size:14px;">%s</td></tr>
-                      <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Motivo GestoPago:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-weight:700;font-family:monospace;text-align:right;font-size:14px;">%s</td></tr>
-                      <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Número GestoPago:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-weight:800;font-family:monospace;text-align:right;font-size:14px;">%s</td></tr>
+                      <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Estado:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-weight:800;color:#0f172a;text-align:right;font-size:14px;">%s</td></tr>
                       <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Folio UPC GestoPago:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-family:monospace;text-align:right;font-size:13px;">%s</td></tr>
                       <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Firma AES-256:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-family:monospace;text-align:right;font-size:12px;">%s</td></tr>
                       <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Folio de Ticket:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-weight:700;font-family:monospace;color:#1e40af;text-align:right;font-size:13px;">%s</td></tr>
                       <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Línea / Referencia:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-family:monospace;text-align:right;font-size:13px;">%s</td></tr>
                       <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Fecha y Hora:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;text-align:right;font-size:13px;">%s</td></tr>
                       <tr><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;">Cuenta Asociada:</td><td style="padding:10px 6px;border-bottom:1px solid #f1f5f9;font-family:monospace;text-align:right;font-size:13px;">%s</td></tr>
-                      <tr><td style="padding:10px 6px;color:#64748b;font-size:13px;">Saldo Intacto Disponible:</td><td style="padding:10px 6px;font-weight:800;color:#059669;text-align:right;font-size:14px;">$%s MXN</td></tr>
+                      <tr><td style="padding:10px 6px;color:#64748b;font-size:13px;">Saldo Disponible en Cuenta:</td><td style="padding:10px 6px;font-weight:800;color:#059669;text-align:right;font-size:14px;">$%s MXN</td></tr>
                     </table>
                     <div style="background:#fffbeb;border-left:4px solid #f59e0b;padding:14px 16px;border-radius:0 8px 8px 0;font-size:12px;color:#78350f;line-height:1.5;">
                       <div style="font-weight:700;margin-bottom:4px;color:#92400e;">&#9888;&#65039; LEYENDA OFICIAL Y ACLARACIONES</div>
@@ -572,10 +569,9 @@ public class ComprobanteEmailServiceImpl implements ComprobanteEmailService {
             """.formatted(
                 monto.toPlainString(),
                 esc(nombreCliente),
+                esc(servicio),
                 esc(producto),
                 esc(resultadoTxt),
-                esc(motivo),
-                esc(numGestoPago),
                 esc(upc),
                 esc(firma),
                 esc(folio),

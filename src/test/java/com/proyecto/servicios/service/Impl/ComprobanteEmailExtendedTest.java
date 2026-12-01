@@ -109,7 +109,8 @@ class ComprobanteEmailExtendedTest {
 
         EmailEnvioResultadoDTO fallo = emailService.enviarCodigo2FA(cliente, cuenta, "112233", 120L);
         assertFalse(fallo.isEnviado());
-        assertTrue(fallo.getMensaje().contains("Brevo down"));
+        assertTrue(fallo.getMensaje().contains("No se pudo confirmar la entrega del correo"));
+        assertFalse(fallo.getMensaje().contains("Brevo down"));
 
         ComprobanteEmailService stubDefault = (c, cl, p) -> { };
         PagoServicio pago = new PagoServicio();

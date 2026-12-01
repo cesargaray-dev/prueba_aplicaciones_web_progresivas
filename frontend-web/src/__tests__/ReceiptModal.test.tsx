@@ -104,7 +104,7 @@ describe('ReceiptModal 3-State Result View & Official Leyenda', () => {
     expect(onGoToHistory).toHaveBeenCalled();
   });
 
-  it('renders RECHAZADA -1 Recarga Telcel ticket with Origen no valido and rejected official Leyenda', async () => {
+  it('renders RECHAZADA Recarga Telcel ticket with full receipt metadata and official Leyenda WITHOUT exposing technical error details', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -129,6 +129,7 @@ describe('ReceiptModal 3-State Result View & Official Leyenda', () => {
             folioTicket: 'FT-20261127-ABCD',
             mensajeOperacion:
               'Recarga Telcel $20 — Operación rechazada: Origen no valido (Respuesta GestoPago: -1 | Código: -1).',
+            mensajeCorreo: 'No se pudo entregar el correo en este momento (FeignException status 401).',
             montoPagado: 20,
             saldoRestanteCuenta: 500,
           }}
@@ -138,20 +139,28 @@ describe('ReceiptModal 3-State Result View & Official Leyenda', () => {
       </MockAuthProvider>
     );
 
-    expect(screen.getAllByText('Operación rechazada')).toHaveLength(1);
+    expect(screen.getByText('Ticket de Operación')).toBeInTheDocument();
+    expect(screen.getByText('Sin cargo aplicado')).toBeInTheDocument();
     expect(screen.getAllByText(/Recarga Telcel/i)).toHaveLength(1);
-    expect(screen.getAllByText('Origen no valido')).toHaveLength(1);
-    expect(screen.getAllByText('-1')).toHaveLength(1);
+    expect(screen.getByText('GP1234567890')).toBeInTheDocument();
+    expect(screen.getByText('Folio: FT-20261127-ABCD')).toBeInTheDocument();
     expect(screen.getByText('LEYENDA OFICIAL Y ACLARACIONES')).toBeInTheDocument();
     expect(
       screen.getByText(/Operación no aplicada: no se realizó ningún cargo a su cuenta/i)
     ).toBeInTheDocument();
+    // Error details must NOT be shown on the ticket
+    expect(screen.queryByText('Origen no valido')).not.toBeInTheDocument();
+    expect(screen.queryByText('Motivo GestoPago:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Número GestoPago:')).not.toBeInTheDocument();
+    expect(screen.queryByText('-1')).not.toBeInTheDocument();
+    expect(screen.queryByText(/FeignException/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Descargar PDF/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Copiar/i }));
-    expect(writeText).toHaveBeenCalledWith(
-      expect.stringContaining('Folio de Ticket: FT-20261127-ABCD.')
-    );
+    const copiedText = writeText.mock.calls[0][0] as string;
+    expect(copiedText).toContain('Folio de Ticket: FT-20261127-ABCD.');
+    expect(copiedText).not.toContain('Origen no valido');
+    expect(copiedText).not.toContain('-1');
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();

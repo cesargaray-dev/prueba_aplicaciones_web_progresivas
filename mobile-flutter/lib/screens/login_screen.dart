@@ -36,32 +36,32 @@ class _LoginScreenState extends State<LoginScreen> {
   // Register Step 1..6
   int _regStep = 1;
 
-  // Step 1: Datos Personales
+  // Step 1: Datos Personales (sin apartados prellenados al entrar)
   final _nombreController = TextEditingController();
   final _segundoNombreController = TextEditingController();
   final _apPaternoController = TextEditingController();
   final _apMaternoController = TextEditingController();
-  final _fechaNacController = TextEditingController(text: '1998-05-15');
-  String _sexo = 'HOMBRE';
-  String _nacionalidad = 'MEXICANA';
-  String _estadoCivil = 'SOLTERO';
+  final _fechaNacController = TextEditingController();
+  String? _sexo;
+  String? _nacionalidad;
+  String? _estadoCivil;
 
   // Step 2: Datos Fiscales
-  String _entidadCodigo = 'DF';
+  String? _entidadCodigo;
   final _curpController = TextEditingController();
   final _rfcController = TextEditingController();
   String? _curpDisponibilidadError;
   String? _rfcDisponibilidadError;
   bool _checkingFiscalDisponibilidad = false;
 
-  // Step 3: Ocupación e Ingresos
-  String _ocupacionCatalogo = MexicoCatalogs.catalogoOcupaciones.first;
-  String _profesionTabulador = MexicoCatalogs.tabuladorProfesiones.first.label;
+  // Step 3: Ocupación e Ingresos (sin apartados prellenados al entrar)
+  String? _ocupacionCatalogo;
+  String? _profesionTabulador;
   final _empresaController = TextEditingController();
-  double _ingresoSeleccionado = MexicoCatalogs.tabuladorSueldos[2].montoRepresentativo;
+  double? _ingresoSeleccionado;
 
-  // Step 4: Domicilio SEPOMEX
-  String _tipoVialidad = 'Calle';
+  // Step 4: Domicilio SEPOMEX (sin apartados prellenados al entrar)
+  String? _tipoVialidad;
   final _calleController = TextEditingController();
   final _numExtController = TextEditingController();
   final _numIntController = TextEditingController();
@@ -317,7 +317,8 @@ class _LoginScreenState extends State<LoginScreen> {
       r'^(calle|av\.?|avenida|blvd\.?|boulevard|calz\.?|calzada|priv\.?|privada|cerr\.?|cerrada|prol\.?|cto\.?|circuito|andador|carr\.?|carretera)\b',
       caseSensitive: false,
     ).hasMatch(clean);
-    return hasPrefix ? clean : '$_tipoVialidad $clean'.trim();
+    final vialidad = (_tipoVialidad ?? '').trim();
+    return hasPrefix ? clean : '$vialidad $clean'.trim();
   }
 
   Future<void> _submitLogin() async {
@@ -347,14 +348,21 @@ class _LoginScreenState extends State<LoginScreen> {
       _curpDisponibilidadError = null;
       _rfcDisponibilidadError = null;
     });
+    if (_entidadCodigo == null || _entidadCodigo!.trim().isEmpty) {
+      setState(() {
+        _inlineRegError =
+            'Selecciona primero tu Entidad de Nacimiento para calcular tu CURP y RFC.';
+      });
+      return;
+    }
     final res = ValidationUtils.generarCurpYRfcSugeridos(
       nombre: _nombreController.text,
       segundoNombre: _segundoNombreController.text,
       apellidoPaterno: _apPaternoController.text,
       apellidoMaterno: _apMaternoController.text,
       fechaNacimiento: _fechaNacController.text,
-      sexo: _sexo,
-      estadoCodigo: _entidadCodigo,
+      sexo: _sexo ?? 'HOMBRE',
+      estadoCodigo: _entidadCodigo!,
     );
     if (res == null) {
       setState(() {
@@ -480,10 +488,20 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mErr != null) return mErr;
     final fErr = ValidationUtils.diagnosticarFechaNacimiento(_fechaNacController.text);
     if (fErr != null) return fErr;
+    if (_sexo == null || _sexo!.trim().isEmpty) return 'Selecciona tu sexo.';
+    if (_nacionalidad == null || _nacionalidad!.trim().isEmpty) {
+      return 'Selecciona tu nacionalidad.';
+    }
+    if (_estadoCivil == null || _estadoCivil!.trim().isEmpty) {
+      return 'Selecciona tu estado civil.';
+    }
     return null;
   }
 
   String? _validateStep2() {
+    if (_entidadCodigo == null || _entidadCodigo!.trim().isEmpty) {
+      return 'Selecciona tu entidad de nacimiento.';
+    }
     final curpErr = ValidationUtils.diagnosticarCurp(_curpController.text);
     if (curpErr != null) return curpErr;
     if (_curpDisponibilidadError != null) return _curpDisponibilidadError;
@@ -494,16 +512,17 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   String? _validateStep3() {
-    if (_ocupacionCatalogo.trim().isEmpty ||
+    if (_ocupacionCatalogo == null ||
+        _ocupacionCatalogo!.trim().isEmpty ||
         !MexicoCatalogs.catalogoOcupaciones.contains(_ocupacionCatalogo)) {
       return 'Selecciona tu ocupación del catálogo oficial.';
     }
-    if (_profesionTabulador.trim().isEmpty) {
+    if (_profesionTabulador == null || _profesionTabulador!.trim().isEmpty) {
       return 'Selecciona tu profesión del tabulador.';
     }
     final empErr = ValidationUtils.diagnosticarEmpresa(_empresaController.text);
     if (empErr != null) return empErr;
-    if (_ingresoSeleccionado <= 0) {
+    if (_ingresoSeleccionado == null || _ingresoSeleccionado! <= 0) {
       return 'Selecciona tu rango de sueldo mensual del tabulador.';
     }
     return null;
@@ -523,6 +542,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     if (!_coloniasDelCp.contains(_coloniaSeleccionada)) {
       return 'Selecciona una colonia válida del catálogo de tu código postal.';
+    }
+    if (_tipoVialidad == null || _tipoVialidad!.trim().isEmpty) {
+      return 'Selecciona el tipo de vialidad.';
     }
     final calleErr = ValidationUtils.diagnosticarCalle(_calleController.text);
     if (calleErr != null) return calleErr;
@@ -568,21 +590,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (err != null) {
       setState(() => _inlineRegError = err);
       return;
-    }
-    if (_curpController.text.trim().isEmpty && _rfcController.text.trim().isEmpty) {
-      final suggested = ValidationUtils.generarCurpYRfcSugeridos(
-        nombre: _nombreController.text,
-        segundoNombre: _segundoNombreController.text,
-        apellidoPaterno: _apPaternoController.text,
-        apellidoMaterno: _apMaternoController.text,
-        fechaNacimiento: _fechaNacController.text,
-        sexo: _sexo,
-        estadoCodigo: _entidadCodigo,
-      );
-      if (suggested != null) {
-        _curpController.text = suggested.curp;
-        _rfcController.text = suggested.rfc;
-      }
     }
     _goToRegStep(2);
   }
@@ -736,15 +743,15 @@ class _LoginScreenState extends State<LoginScreen> {
       apellidoPaterno: _apPaternoController.text.trim(),
       apellidoMaterno: _apMaternoController.text.trim(),
       fechaNacimiento: _fechaNacController.text.trim(),
-      sexo: _sexo,
+      sexo: _sexo ?? 'HOMBRE',
       nacionalidad: _nacionalidad,
       estadoCivil: _estadoCivil,
       curp: _curpController.text.trim().toUpperCase(),
       rfc: _rfcController.text.trim().toUpperCase(),
-      ocupacion: _ocupacionCatalogo.trim(),
-      profesion: _profesionTabulador.trim(),
+      ocupacion: (_ocupacionCatalogo ?? '').trim(),
+      profesion: (_profesionTabulador ?? '').trim(),
       empresa: _empresaController.text.trim(),
-      ingresoMensual: _ingresoSeleccionado,
+      ingresoMensual: _ingresoSeleccionado ?? 20000.0,
       calle: _buildCalleCompleta(),
       numeroExterior: _numExtController.text.trim(),
       numeroInterior: _numIntController.text.trim().isEmpty
@@ -1876,38 +1883,56 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
+              key: ValueKey('sexo_$_sexo'),
               initialValue: _sexo,
+              hint: const Text('Selecciona tu sexo'),
+              validator: (v) => (v == null || v.isEmpty) ? 'Selecciona tu sexo.' : null,
               decoration: const InputDecoration(labelText: 'Sexo *'),
               items: const [
                 DropdownMenuItem(value: 'HOMBRE', child: Text('Hombre (H)')),
                 DropdownMenuItem(value: 'MUJER', child: Text('Mujer (M)')),
               ],
               onChanged: (v) {
-                if (v != null) setState(() => _sexo = v);
+                setState(() {
+                  _sexo = v;
+                  _inlineRegError = null;
+                });
               },
             ),
             const SizedBox(height: 10),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    key: ValueKey('nac_$_nacionalidad'),
                     initialValue: _nacionalidad,
                     isExpanded: true,
+                    hint: const Text('Selecciona...', overflow: TextOverflow.ellipsis),
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? 'Selecciona tu nacionalidad.' : null,
                     decoration: const InputDecoration(labelText: 'Nacionalidad *'),
                     items: const [
                       DropdownMenuItem(value: 'MEXICANA', child: Text('Mexicana')),
                       DropdownMenuItem(value: 'EXTRANJERA', child: Text('Extranjera')),
                     ],
                     onChanged: (v) {
-                      if (v != null) setState(() => _nacionalidad = v);
+                      setState(() {
+                        _nacionalidad = v;
+                        _inlineRegError = null;
+                      });
                     },
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    key: ValueKey('eciv_$_estadoCivil'),
                     initialValue: _estadoCivil,
                     isExpanded: true,
+                    hint: const Text('Selecciona...', overflow: TextOverflow.ellipsis),
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? 'Selecciona tu estado civil.' : null,
                     decoration: const InputDecoration(labelText: 'Estado civil *'),
                     items: const [
                       DropdownMenuItem(value: 'SOLTERO', child: Text('Soltero(a)')),
@@ -1917,7 +1942,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       DropdownMenuItem(value: 'VIUDO', child: Text('Viudo(a)')),
                     ],
                     onChanged: (v) {
-                      if (v != null) setState(() => _estadoCivil = v);
+                      setState(() {
+                        _estadoCivil = v;
+                        _inlineRegError = null;
+                      });
                     },
                   ),
                 ),
@@ -1964,8 +1992,12 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
+              key: ValueKey('ent_nac_$_entidadCodigo'),
               initialValue: _entidadCodigo,
               isExpanded: true,
+              hint: const Text('Selecciona tu entidad de nacimiento', overflow: TextOverflow.ellipsis),
+              validator: (v) =>
+                  (v == null || v.isEmpty) ? 'Selecciona tu entidad de nacimiento.' : null,
               decoration: const InputDecoration(labelText: 'Entidad de Nacimiento (CURP) *'),
               items: ValidationUtils.estadosMexico
                   .map(
@@ -1976,7 +2008,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   )
                   .toList(),
               onChanged: (v) {
-                if (v != null) setState(() => _entidadCodigo = v);
+                setState(() {
+                  _entidadCodigo = v;
+                  _inlineRegError = null;
+                });
               },
             ),
             const SizedBox(height: 10),
@@ -2106,6 +2141,10 @@ class _LoginScreenState extends State<LoginScreen> {
               key: ValueKey('ocup_cat_$_ocupacionCatalogo'),
               initialValue: _ocupacionCatalogo,
               isExpanded: true,
+              hint: const Text('Selecciona una ocupación...', overflow: TextOverflow.ellipsis),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Selecciona tu ocupación del catálogo oficial.'
+                  : null,
               decoration: const InputDecoration(
                 labelText: 'Ocupación (Catálogo) *',
                 prefixIcon: Icon(Icons.badge_rounded),
@@ -2123,18 +2162,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 setState(() {
                   _ocupacionCatalogo = v;
                   _inlineRegError = null;
-                  final currentEmp = _empresaController.text.trim().toUpperCase();
-                  if (currentEmp.isEmpty) {
-                    if (v == 'Estudiante') {
-                      _empresaController.text = 'INSTITUCIÓN EDUCATIVA';
-                    } else if (v == 'Labores del hogar') {
-                      _empresaController.text = 'HOGAR';
-                    } else if (v == 'Jubilado(a) / Pensionado(a)') {
-                      _empresaController.text = 'PENSIONADO';
-                    } else if (v == 'Profesionista independiente') {
-                      _empresaController.text = 'INDEPENDIENTE';
-                    }
-                  }
                 });
               },
             ),
@@ -2143,6 +2170,10 @@ class _LoginScreenState extends State<LoginScreen> {
               key: ValueKey('prof_$_profesionTabulador'),
               initialValue: _profesionTabulador,
               isExpanded: true,
+              hint: const Text('Selecciona una profesión...', overflow: TextOverflow.ellipsis),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Selecciona tu profesión del tabulador.'
+                  : null,
               decoration: const InputDecoration(
                 labelText: 'Profesión (Tabulador) *',
                 prefixIcon: Icon(Icons.work_outline_rounded),
@@ -2160,21 +2191,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 setState(() {
                   _profesionTabulador = v;
                   _inlineRegError = null;
-                  final prof = MexicoCatalogs.tabuladorProfesiones.firstWhere(
-                    (p) => p.label == v,
-                    orElse: () => MexicoCatalogs.tabuladorProfesiones.first,
-                  );
-                  final currentEmp = _empresaController.text.trim().toUpperCase();
-                  if (prof.empresaSugerida != null &&
-                      (currentEmp.isEmpty ||
-                          const {
-                            'INDEPENDIENTE',
-                            'INSTITUCIÓN EDUCATIVA',
-                            'PENSIONADO',
-                            'HOGAR',
-                          }.contains(currentEmp))) {
-                    _empresaController.text = prof.empresaSugerida!;
-                  }
                 });
               },
             ),
@@ -2202,6 +2218,10 @@ class _LoginScreenState extends State<LoginScreen> {
               key: ValueKey('sueldo_$_ingresoSeleccionado'),
               initialValue: _ingresoSeleccionado,
               isExpanded: true,
+              hint: const Text('Selecciona un rango de sueldo...', overflow: TextOverflow.ellipsis),
+              validator: (v) => (v == null || v <= 0)
+                  ? 'Selecciona tu rango de sueldo mensual del tabulador.'
+                  : null,
               decoration: const InputDecoration(
                 labelText: 'Tabulador de Sueldo Mensual *',
                 prefixIcon: Icon(Icons.payments_outlined),
@@ -2378,6 +2398,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     key: ValueKey('vial_$_tipoVialidad'),
                     initialValue: _tipoVialidad,
                     isExpanded: true,
+                    hint: const Text('Selecciona...', overflow: TextOverflow.ellipsis),
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? 'Selecciona vialidad.' : null,
                     decoration: const InputDecoration(labelText: 'Vialidad *'),
                     items: MexicoCatalogs.tiposVialidad
                         .map(
@@ -2388,7 +2411,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         )
                         .toList(),
                     onChanged: (v) {
-                      if (v != null) setState(() => _tipoVialidad = v);
+                      setState(() {
+                        _tipoVialidad = v;
+                        _inlineRegError = null;
+                      });
                     },
                   ),
                 ),

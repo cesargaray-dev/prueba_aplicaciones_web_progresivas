@@ -333,13 +333,10 @@ public class NotificacionPagoServiceImpl implements NotificacionPagoService {
 
     private byte[] generarPdfDesdeTicketIntento(PagoServicioResponseDTO t) {
         String estado = sanitizePdfText("RECHAZADA".equalsIgnoreCase(t.getEstadoOperacion())
-                ? "OPERACION RECHAZADA"
+                ? "OPERACION NO PROCESADA (SIN CARGO)"
                 : t.getEstadoOperacion());
         String servicio = sanitizePdfText(t.getServicio());
         String producto = sanitizePdfText(t.getProducto());
-        String motivo = sanitizePdfText(t.getMotivoProveedor() != null ? t.getMotivoProveedor() : t.getMensajeOperacion());
-        String numGestoPago = sanitizePdfText(t.getNumeroAutorizacion() != null ? t.getNumeroAutorizacion() : "-1");
-        String codProv = sanitizePdfText(t.getCodigoProveedor() != null ? t.getCodigoProveedor() : "-1");
         String upcVal = sanitizePdfText(t.getUpc());
         String firma = sanitizePdfText(t.getFirmaDigital());
         String folio = sanitizePdfText(t.getFolioTicket());
@@ -356,18 +353,14 @@ public class NotificacionPagoServiceImpl implements NotificacionPagoService {
                 "(BANCO DIGITAL - TICKET DE OPERACION GESTOPAGO) Tj",
                 "/F1 12 Tf",
                 "0 -26 Td",
-                "(Resultado: " + estado + ") Tj",
+                "(Estado: " + estado + ") Tj",
                 "/F1 11 Tf",
                 "0 -20 Td",
                 "(Operacion / Producto: " + producto + ") Tj",
                 "0 -18 Td",
                 "(Proveedor / Servicio: " + servicio + ") Tj",
                 "0 -18 Td",
-                "(Motivo GestoPago: " + motivo + ") Tj",
-                "0 -18 Td",
-                "(Numero Respuesta GestoPago: " + numGestoPago + ") Tj",
-                "0 -18 Td",
-                "(Folio UPC Peticion: " + upcVal + ") Tj",
+                "(Folio UPC GestoPago: " + upcVal + ") Tj",
                 "0 -18 Td",
                 "(Firma Digital AES-256: " + firma + ") Tj",
                 "0 -18 Td",
@@ -377,7 +370,7 @@ public class NotificacionPagoServiceImpl implements NotificacionPagoService {
                 "0 -18 Td",
                 "(Importe Solicitado (NO COBRADO): $" + monto + " MXN) Tj",
                 "0 -18 Td",
-                "(Saldo Intacto en Cuenta (" + cuentaMask + "): $" + saldoIntacto + " MXN) Tj",
+                "(Saldo Disponible en Cuenta (" + cuentaMask + "): $" + saldoIntacto + " MXN) Tj",
                 "0 -18 Td",
                 "(Fecha y Hora: " + fecha + ") Tj",
                 "0 -24 Td",

@@ -967,27 +967,70 @@ void main() {
       await tester.enterText(find.widgetWithText(TextFormField, 'Nombre *'), 'Cesar');
       await tester.enterText(find.widgetWithText(TextFormField, 'Apellido paterno *'), 'Garay');
       await tester.enterText(find.widgetWithText(TextFormField, 'Apellido materno *'), 'Garcia');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Fecha de nacimiento (YYYY-MM-DD) *'),
+        '1998-05-15',
+      );
       await tester.pump();
       expect(find.textContaining('al menos 2 letras'), findsNothing);
       expect(find.textContaining('al menos 3 letras'), findsNothing);
+
+      final sexoDropdown = find.widgetWithText(DropdownButtonFormField<String>, 'Sexo *');
+      await tester.ensureVisible(sexoDropdown);
+      await tester.tap(sexoDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hombre (H)').last);
+      await tester.pumpAndSettle();
+
+      final nacDropdown = find.widgetWithText(DropdownButtonFormField<String>, 'Nacionalidad *');
+      await tester.ensureVisible(nacDropdown);
+      await tester.tap(nacDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mexicana').last);
+      await tester.pumpAndSettle();
+
+      final ecivDropdown = find.widgetWithText(DropdownButtonFormField<String>, 'Estado civil *');
+      await tester.ensureVisible(ecivDropdown);
+      await tester.tap(ecivDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Soltero(a)').last);
+      await tester.pumpAndSettle();
 
       final next1 = find.text('Continuar a Datos Fiscales');
       await tester.ensureVisible(next1);
       await tester.tap(next1);
       await tester.pumpAndSettle();
 
-      // Paso 2: Datos Fiscales (CURP y RFC autocalculados + disponibilidad)
+      // Paso 2: Datos Fiscales (CURP y RFC inician vacíos y se calculan con Asistente RENAPO/SAT)
       expect(find.text('Paso 2 de 6'), findsOneWidget);
       expect(find.text('CURP (18 caracteres) *'), findsOneWidget);
       expect(find.text('RFC con Homoclave (13) *'), findsOneWidget);
+
+      final entDropdown = find.widgetWithText(
+        DropdownButtonFormField<String>,
+        'Entidad de Nacimiento (CURP) *',
+      );
+      await tester.ensureVisible(entDropdown);
+      await tester.tap(entDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Ciudad de México (DF)').last);
+      await tester.pumpAndSettle();
+
+      final calcFiscalBtn = find.text('Calcular CURP / RFC');
+      await tester.ensureVisible(calcFiscalBtn);
+      await tester.tap(calcFiscalBtn);
+      await tester.pumpAndSettle();
 
       final next2 = find.text('Continuar a Ocupación e Ingresos');
       await tester.ensureVisible(next2);
       await tester.tap(next2);
       await tester.pumpAndSettle();
 
-      // Paso 3: Ocupación e Ingresos (Catálogo de Ocupación + Tabulador Profesión + Empresa + Sueldo)
+      // Paso 3: Ocupación e Ingresos (todos los apartados inician vacíos al entrar)
       expect(find.text('Paso 3 de 6'), findsOneWidget);
+      expect(find.text('Selecciona una ocupación...'), findsOneWidget);
+      expect(find.text('Selecciona una profesión...'), findsOneWidget);
+      expect(find.text('Selecciona un rango de sueldo...'), findsOneWidget);
       final ocupDropdown = find.widgetWithText(
         DropdownButtonFormField<String>,
         'Ocupación (Catálogo) *',
@@ -1002,10 +1045,30 @@ void main() {
       await tester.tap(find.text('Docente / Académico(a)').last);
       await tester.pumpAndSettle();
 
+      final profDropdown = find.widgetWithText(
+        DropdownButtonFormField<String>,
+        'Profesión (Tabulador) *',
+      );
+      await tester.ensureVisible(profDropdown);
+      await tester.tap(profDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(MexicoCatalogs.tabuladorProfesiones.first.label).last);
+      await tester.pumpAndSettle();
+
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Empresa / Institución *'),
         'Universidad Nacional',
       );
+
+      final sueldoDropdown = find.widgetWithText(
+        DropdownButtonFormField<double>,
+        'Tabulador de Sueldo Mensual *',
+      );
+      await tester.ensureVisible(sueldoDropdown);
+      await tester.tap(sueldoDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(MexicoCatalogs.tabuladorSueldos[2].label).last);
+      await tester.pumpAndSettle();
 
       final next3 = find.text('Continuar a Domicilio');
       await tester.ensureVisible(next3);
@@ -1032,6 +1095,13 @@ void main() {
       await tester.tap(coloniaDropdown);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Juárez').last);
+      await tester.pumpAndSettle();
+
+      final vialDropdown = find.widgetWithText(DropdownButtonFormField<String>, 'Vialidad *');
+      await tester.ensureVisible(vialDropdown);
+      await tester.tap(vialDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Calle').last);
       await tester.pumpAndSettle();
 
       final calleField = find.widgetWithText(TextFormField, 'Calle y Avenida *');
@@ -1141,9 +1211,49 @@ void main() {
       await tester.enterText(find.widgetWithText(TextFormField, 'Nombre *'), 'Laura');
       await tester.enterText(find.widgetWithText(TextFormField, 'Apellido paterno *'), 'Mendez');
       await tester.enterText(find.widgetWithText(TextFormField, 'Apellido materno *'), 'Soto');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Fecha de nacimiento (YYYY-MM-DD) *'),
+        '1998-05-15',
+      );
+      final sexo2 = find.widgetWithText(DropdownButtonFormField<String>, 'Sexo *');
+      await tester.ensureVisible(sexo2);
+      await tester.tap(sexo2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mujer (M)').last);
+      await tester.pumpAndSettle();
+
+      final nac2 = find.widgetWithText(DropdownButtonFormField<String>, 'Nacionalidad *');
+      await tester.ensureVisible(nac2);
+      await tester.tap(nac2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mexicana').last);
+      await tester.pumpAndSettle();
+
+      final eciv2 = find.widgetWithText(DropdownButtonFormField<String>, 'Estado civil *');
+      await tester.ensureVisible(eciv2);
+      await tester.tap(eciv2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Soltero(a)').last);
+      await tester.pumpAndSettle();
+
       final next1 = find.text('Continuar a Datos Fiscales');
       await tester.ensureVisible(next1);
       await tester.tap(next1);
+      await tester.pumpAndSettle();
+
+      final ent2 = find.widgetWithText(
+        DropdownButtonFormField<String>,
+        'Entidad de Nacimiento (CURP) *',
+      );
+      await tester.ensureVisible(ent2);
+      await tester.tap(ent2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Ciudad de México (DF)').last);
+      await tester.pumpAndSettle();
+
+      final calc2 = find.text('Calcular CURP / RFC');
+      await tester.ensureVisible(calc2);
+      await tester.tap(calc2);
       await tester.pumpAndSettle();
 
       final next2 = find.text('Continuar a Ocupación e Ingresos');
@@ -1151,10 +1261,35 @@ void main() {
       await tester.tap(next2);
       await tester.pumpAndSettle();
 
+      final ocup2 = find.widgetWithText(DropdownButtonFormField<String>, 'Ocupación (Catálogo) *');
+      await tester.ensureVisible(ocup2);
+      await tester.tap(ocup2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(MexicoCatalogs.catalogoOcupaciones.first).last);
+      await tester.pumpAndSettle();
+
+      final prof2 = find.widgetWithText(DropdownButtonFormField<String>, 'Profesión (Tabulador) *');
+      await tester.ensureVisible(prof2);
+      await tester.tap(prof2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(MexicoCatalogs.tabuladorProfesiones.first.label).last);
+      await tester.pumpAndSettle();
+
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Empresa / Institución *'),
         'Grupo Financiero',
       );
+
+      final sueldo2 = find.widgetWithText(
+        DropdownButtonFormField<double>,
+        'Tabulador de Sueldo Mensual *',
+      );
+      await tester.ensureVisible(sueldo2);
+      await tester.tap(sueldo2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(MexicoCatalogs.tabuladorSueldos[2].label).last);
+      await tester.pumpAndSettle();
+
       final next3 = find.text('Continuar a Domicilio');
       await tester.ensureVisible(next3);
       await tester.tap(next3);
@@ -1173,6 +1308,13 @@ void main() {
       await tester.tap(coloniaDropdown);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Juárez').last);
+      await tester.pumpAndSettle();
+
+      final vial2 = find.widgetWithText(DropdownButtonFormField<String>, 'Vialidad *');
+      await tester.ensureVisible(vial2);
+      await tester.tap(vial2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Calle').last);
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -1381,10 +1523,9 @@ void main() {
 
       expect(find.byType(ReceiptDialog), findsOneWidget);
       expect(find.text('Ticket de Operación'), findsOneWidget);
-      expect(find.text('Operación rechazada'), findsOneWidget);
+      expect(find.text('Sin cargo aplicado'), findsOneWidget);
       expect(find.text('Recarga Telcel \$20'), findsOneWidget);
-      expect(find.text('Origen no valido'), findsOneWidget);
-      expect(find.text('-1'), findsOneWidget);
+      expect(find.text('UPC-998877'), findsOneWidget);
       expect(find.text('GP-INTENTO-5501'), findsOneWidget);
       expect(find.text('LEYENDA OFICIAL Y ACLARACIONES'), findsOneWidget);
       expect(
@@ -1392,6 +1533,11 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('800-226-2600'), findsOneWidget);
+      // No debe mostrar todo el error técnico en el ticket
+      expect(find.text('Origen no valido'), findsNothing);
+      expect(find.text('Motivo GestoPago:'), findsNothing);
+      expect(find.text('Número GestoPago:'), findsNothing);
+      expect(find.text('-1'), findsNothing);
       expect(auth.session?.saldo, 500.0);
 
       await tester.pumpWidget(const SizedBox.shrink());

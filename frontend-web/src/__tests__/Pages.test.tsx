@@ -180,12 +180,21 @@ describe('Pages Suite (LoginPage, CatalogPage, HistoryPage)', () => {
       await user.type(screen.getByLabelText(/Apellido materno \(3–40 letras\)/i), 'Garcia');
 
       const birthInput = screen.getByLabelText(/Fecha de nacimiento/i);
+      expect(birthInput).toHaveValue('');
+      expect(screen.getByLabelText(/Sexo \*/i)).toHaveValue('');
+      expect(screen.getByLabelText(/Entidad de nacimiento/i)).toHaveValue('');
+      expect(screen.getByLabelText(/Nacionalidad \*/i)).toHaveValue('');
+      expect(screen.getByLabelText(/Estado civil \*/i)).toHaveValue('');
+
       fireEvent.change(birthInput, { target: { value: '2020-01-01' } });
       await user.click(step1Next());
       expect(screen.getAllByText(/mayor de 18 años/i).length).toBeGreaterThan(0);
       fireEvent.change(birthInput, { target: { value: '1999-05-15' } });
 
+      await user.selectOptions(screen.getByLabelText(/Sexo \*/i), 'HOMBRE');
       await user.selectOptions(screen.getByLabelText(/Entidad de nacimiento/i), 'DF');
+      await user.selectOptions(screen.getByLabelText(/Nacionalidad \*/i), 'MEXICANA');
+      await user.selectOptions(screen.getByLabelText(/Estado civil \*/i), 'SOLTERO');
       await user.click(step1Next());
 
       // --- PASO 2 de 6: Datos Fiscales (CURP & RFC + live availability check) ---
@@ -195,6 +204,8 @@ describe('Pages Suite (LoginPage, CatalogPage, HistoryPage)', () => {
 
       const curpInput = screen.getByLabelText(/CURP \(18 caracteres\)/i) as HTMLInputElement;
       const rfcInput = screen.getByLabelText(/RFC con Homoclave/i) as HTMLInputElement;
+      expect(curpInput.value).toBe('');
+      expect(rfcInput.value).toBe('');
       fireEvent.change(curpInput, { target: { value: 'GAGC990515HDFRRL99' } });
       await waitFor(() =>
         expect(screen.getByText(/Esta CURP ya está asociada a otra cuenta/i)).toBeInTheDocument()
@@ -212,12 +223,16 @@ describe('Pages Suite (LoginPage, CatalogPage, HistoryPage)', () => {
 
       await user.click(step2Next());
 
-      // --- PASO 3 de 6: Ocupación e Ingresos ---
+      // --- PASO 3 de 6: Ocupación e Ingresos (todos los apartados inician vacíos) ---
       await waitFor(() => expect(screen.getByText('Paso 3 de 6')).toBeInTheDocument());
       const step3Next = () =>
         screen.getByRole('button', { name: /Continuar a Domicilio/i });
 
-      await user.selectOptions(screen.getByLabelText(/Catálogo de Ocupación \*/i), '');
+      expect(screen.getByLabelText(/Catálogo de Ocupación \*/i)).toHaveValue('');
+      expect(screen.getByLabelText(/Tabulador de Profesión \*/i)).toHaveValue('');
+      expect(screen.getByLabelText(/Empresa \/ Institución/i)).toHaveValue('');
+      expect(screen.getByLabelText(/Tabulador de Sueldo Mensual/i)).toHaveValue('');
+
       await user.click(step3Next());
       expect(
         screen.getAllByText(/Selecciona tu ocupación del catálogo oficial/i).length
@@ -232,7 +247,7 @@ describe('Pages Suite (LoginPage, CatalogPage, HistoryPage)', () => {
         'Estudiante Universitario / Posgrado / Becario'
       );
       const empresaInput = screen.getByLabelText(/Empresa \/ Institución/i);
-      await user.clear(empresaInput);
+      expect(empresaInput).toHaveValue('');
       await user.type(empresaInput, 'Consultoría Digital MX');
       await user.selectOptions(screen.getByLabelText(/Tabulador de Sueldo Mensual/i), '35000');
 
@@ -240,6 +255,7 @@ describe('Pages Suite (LoginPage, CatalogPage, HistoryPage)', () => {
 
       // --- PASO 4 de 6: Domicilio SEPOMEX ---
       expect(screen.getByText('Paso 4 de 6')).toBeInTheDocument();
+      expect(screen.getByLabelText(/Vialidad \*/i)).toHaveValue('');
       const step4Next = () =>
         screen.getByRole('button', { name: /Continuar a Contacto y Acceso/i });
 

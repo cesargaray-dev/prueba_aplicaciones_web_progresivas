@@ -185,4 +185,49 @@ class ComprobanteEmailServiceImplTest {
         assertEquals("msg-reg-2fa", ok.getMessageId());
         assertEquals("cesar.real@gmail.com", ok.getCorreoDestino());
     }
+
+    @Test
+    void enviarTicketIntentoPago_incluyeDatosDelTicketYLeyendaSinMostrarErrorTecnico() {
+        Cliente cliente = new Cliente();
+        cliente.setNombre("Cesar");
+        cliente.setApellidoPaterno("Garay");
+        cliente.setCorreo("cesar.real@gmail.com");
+
+        Cuenta cuenta = new Cuenta();
+        cuenta.setNumeroCuenta("5915019417993769");
+
+        var ticket = com.proyecto.servicios.model.gestopago.PagoServicioResponseDTO.builder()
+                .estadoOperacion("RECHAZADA")
+                .servicio("Telcel")
+                .producto("Recarga Telcel $20")
+                .motivoProveedor("Origen no valido")
+                .numeroAutorizacion("-1")
+                .codigoProveedor("-1")
+                .upc("UPC-1234567890")
+                .firmaDigital("AbCdEf123456...XyZ9==")
+                .folioTicket("FT-20261130-ABCD")
+                .referenciaDestino("5512345678")
+                .montoPagado(new BigDecimal("20.00"))
+                .saldoRestanteCuenta(new BigDecimal("500.00"))
+                .fechaHoraOperacion(LocalDateTime.now())
+                .build();
+
+        var okBrevo = new BrevoEmailResponseDTO();
+        okBrevo.setMessageId("msg-ticket-intento");
+        ArgumentCaptor<BrevoEmailRequestDTO> captor = ArgumentCaptor.forClass(BrevoEmailRequestDTO.class);
+        when(brevoEmailClient.sendEmail(eq("test-api-key"), captor.capture())).thenReturn(okBrevo);
+
+        var res = emailService.enviarTicketIntentoPago(cuenta, cliente, ticket, null);
+        assertTrue(res.isEnviado());
+
+        String html = captor.getValue().getHtmlContent();
+        assertTrue(html.contains("Recarga Telcel $20"));
+        assertTrue(html.contains("FT-20261130-ABCD"));
+        assertTrue(html.contains("UPC-1234567890"));
+        assertTrue(html.contains("LEYENDA OFICIAL Y ACLARACIONES"));
+        assertFalse(html.contains("Origen no valido"));
+        assertFalse(html.contains("Motivo GestoPago"));
+        assertFalse(html.contains("Número GestoPago"));
+        assertFalse(html.contains(">-1<"));
+    }
 }
